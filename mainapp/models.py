@@ -309,16 +309,16 @@ class Protocol(models.Model):
 
 
 class PurchaseLink(models.Model):
-    MARKETPLACE_OZON = 'ozon'
-    MARKETPLACE_WB = 'wb'
-    MARKETPLACE_ALI = 'aliexpress'
-    MARKETPLACE_OTHER = 'other'
+    MARKETPLACE_21VEK = '21vek'
+    MARKETPLACE_ONLINER = 'onliner'
+    MARKETPLACE_AMD = 'amd'
+    MARKETPLACE_XI = 'xistore'
 
     MARKETPLACE_CHOICES = [
-        (MARKETPLACE_OZON, 'Ozon'),
-        (MARKETPLACE_WB, 'Wildberries'),
-        (MARKETPLACE_ALI, 'AliExpress'),
-        (MARKETPLACE_OTHER, 'Other'),
+        (MARKETPLACE_21VEK, '21vek'),
+        (MARKETPLACE_ONLINER, 'Onliner'),
+        (MARKETPLACE_AMD, 'AMDBY'),
+        (MARKETPLACE_XI, 'Xistore'),
     ]
 
     device = models.ForeignKey(
