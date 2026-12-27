@@ -502,8 +502,9 @@ class ScenariosDetailView(DetailView):
                     required_devices = personalized_variant.required_devices.select_related("device__device_type").all()
                     for required in required_devices:
                         owned_device = user_devices.filter(
-                            device_type_id=required.device.device_type_id
-                        ).first()
+                            device_type_id=required.device.device_type_id,
+                            ecosystem=user.ecosystem,
+                        ).distinct().first()
                         fallback_device = None
                         if owned_device is None:
                             fallback_device = mainapp_models.Device.objects.filter(
@@ -513,12 +514,16 @@ class ScenariosDetailView(DetailView):
                             ).select_related("device_type").first()
                         personalized_items.append({
                             "required": required,
+                            "device_type": required.device.device_type,
                             "owned_device": owned_device,
                             "fallback_device": fallback_device,
                         })
                 else:
                     for device_type in context["object"].device_types.select_related("category").all():
-                        owned_device = user_devices.filter(device_type=device_type).first()
+                        owned_device = user_devices.filter(
+                            device_type=device_type,
+                            ecosystem=user.ecosystem,
+                        ).distinct().first()
                         fallback_device = None
                         if owned_device is None:
                             fallback_device = mainapp_models.Device.objects.filter(
@@ -528,6 +533,7 @@ class ScenariosDetailView(DetailView):
                             ).select_related("device_type").first()
                         personalized_items.append({
                             "required": None,
+                            "device_type": device_type,
                             "owned_device": owned_device,
                             "fallback_device": fallback_device,
                         })

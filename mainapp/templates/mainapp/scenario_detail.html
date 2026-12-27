@@ -124,7 +124,7 @@
                                 </a>
                                 <small>{% trans "Купить" %}</small>
                             {% else %}
-                                {{ item.required.device.title }}
+                                {{ item.device_type.title }}
                                 <small>{% trans "Нет в вашей экосистеме" %}</small>
                             {% endif %}
                             {% if item.required.quantity > 1 %}<span>×{{ item.required.quantity }}</span>{% endif %}

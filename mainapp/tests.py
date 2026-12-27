@@ -230,6 +230,118 @@ class ScenarioDetailContentTests(TestCase):
         self.assertContains(response, "Купить")
         self.assertEqual(response.context["personalized_variant"].pk, variant.pk)
 
+    def test_owned_device_priority_matches_selected_ecosystem(self):
+        aqara = Platform.objects.create(title="Aqara Home")
+        yandex = Platform.objects.create(title="Yandex Alice")
+        category = DeviceCategory.objects.create(title="Hubs")
+        gateway_type = DeviceType.objects.create(category=category, title="Zigbee gateway")
+
+        aqara_hub = Device.objects.create(
+            category=category,
+            device_type=gateway_type,
+            title="Aqara Hub M1S",
+            model_name="M1S",
+            size="Small",
+            power="USB",
+            temperature="-10..40",
+            package_contents="1 hub",
+        )
+        yandex_hub = Device.objects.create(
+            category=category,
+            device_type=gateway_type,
+            title="Yandex Station Mini Pro",
+            model_name="Mini Pro",
+            size="Small",
+            power="USB",
+            temperature="-10..40",
+            package_contents="1 hub",
+        )
+        aqara_hub.ecosystem.add(aqara)
+        yandex_hub.ecosystem.add(yandex)
+
+        scenario = Scenario.objects.create(title="Prioritize compatible gateway")
+        scenario.device_types.add(gateway_type)
+        aqara_variant = ScenarioVariant.objects.create(scenario=scenario, platform=aqara)
+        RequiredDevice.objects.create(variant=aqara_variant, device=aqara_hub)
+
+        user = get_user_model().objects.create_user(
+            username="gateway-user",
+            first_name="Gateway",
+            date_of_birth=None,
+            email="gateway@example.com",
+            password="test-password",
+        )
+        user.ecosystem = aqara
+        user.is_active = True
+        user.save(update_fields=["ecosystem", "is_active"])
+        user.devices.add(yandex_hub, aqara_hub)
+        self.client.force_login(user)
+
+        response = self.client.get(scenario.get_absolute_url())
+
+        self.assertEqual(response.status_code, 200)
+        item = response.context["personalized_items"][0]
+        self.assertEqual(item["owned_device"].pk, aqara_hub.pk)
+        self.assertIsNone(item["fallback_device"])
+
+    def test_personalized_section_does_not_leak_device_from_other_ecosystem(self):
+        aqara = Platform.objects.create(title="Aqara Home")
+        yandex = Platform.objects.create(title="Yandex Alice")
+        category = DeviceCategory.objects.create(title="Hubs")
+        gateway_type = DeviceType.objects.create(category=category, title="Zigbee gateway")
+
+        aqara_hub = Device.objects.create(
+            category=category,
+            device_type=gateway_type,
+            title="Aqara Hub M1S",
+            model_name="M1S",
+            size="Small",
+            power="USB",
+            temperature="-10..40",
+            package_contents="1 hub",
+        )
+        yandex_hub = Device.objects.create(
+            category=category,
+            device_type=gateway_type,
+            title="Yandex Station Mini Pro",
+            model_name="Mini Pro",
+            size="Small",
+            power="USB",
+            temperature="-10..40",
+            package_contents="1 hub",
+        )
+        yandex_hub.ecosystem.add(yandex)
+
+        scenario = Scenario.objects.create(title="Control devices")
+        scenario.device_types.add(gateway_type)
+        yandex_variant = ScenarioVariant.objects.create(scenario=scenario, platform=yandex)
+        RequiredDevice.objects.create(variant=yandex_variant, device=yandex_hub)
+
+        aqara_variant = ScenarioVariant.objects.create(scenario=scenario, platform=aqara)
+        RequiredDevice.objects.create(variant=aqara_variant, device=yandex_hub)
+
+        user = get_user_model().objects.create_user(
+            username="aqara-user",
+            first_name="Aqara",
+            date_of_birth=None,
+            email="aqara@example.com",
+            password="test-password",
+        )
+        user.ecosystem = aqara
+        user.is_active = True
+        user.save(update_fields=["ecosystem", "is_active"])
+        self.client.force_login(user)
+
+        response = self.client.get(scenario.get_absolute_url())
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Zigbee gateway")
+        self.assertContains(response, "Нет в вашей экосистеме")
+        item = response.context["personalized_items"][0]
+        self.assertIsNone(item["owned_device"])
+        self.assertIsNone(item["fallback_device"])
+        self.assertEqual(item["device_type"].title, "Zigbee gateway")
+
     def test_personalized_section_appears_without_exact_scenario_variant(self):
         selected_ecosystem = Platform.objects.create(title="Yandex Alice")
         unavailable_ecosystem = Platform.objects.create(title="Aqara Home")
