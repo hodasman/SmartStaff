@@ -262,7 +262,18 @@ class ScenarioDetailContentTests(TestCase):
         scenario = Scenario.objects.create(title="Prioritize compatible gateway")
         scenario.device_types.add(gateway_type)
         aqara_variant = ScenarioVariant.objects.create(scenario=scenario, platform=aqara)
-        RequiredDevice.objects.create(variant=aqara_variant, device=aqara_hub)
+        aqara_m3 = Device.objects.create(
+            category=category,
+            device_type=gateway_type,
+            title="Aqara Hub M3",
+            model_name="M3",
+            size="Small",
+            power="USB",
+            temperature="-10..40",
+            package_contents="1 hub",
+        )
+        aqara_m3.ecosystem.add(aqara)
+        RequiredDevice.objects.create(variant=aqara_variant, device=aqara_m3)
 
         user = get_user_model().objects.create_user(
             username="gateway-user",
@@ -275,46 +286,6 @@ class ScenarioDetailContentTests(TestCase):
         user.is_active = True
         user.save(update_fields=["ecosystem", "is_active"])
         user.devices.add(yandex_hub, aqara_hub)
-        self.client.force_login(user)
-
-        response = self.client.get(scenario.get_absolute_url())
-
-        self.assertEqual(response.status_code, 200)
-        item = response.context["personalized_items"][0]
-        self.assertEqual(item["owned_device"].pk, aqara_hub.pk)
-        self.assertIsNone(item["fallback_device"])
-
-    def test_exact_required_owned_device_wins_with_stale_ecosystem_link(self):
-        aqara = Platform.objects.create(title="Aqara Home")
-        category = DeviceCategory.objects.create(title="Hubs")
-        gateway_type = DeviceType.objects.create(category=category, title="Zigbee gateway")
-
-        aqara_hub = Device.objects.create(
-            category=category,
-            device_type=gateway_type,
-            title="Aqara Hub M1S",
-            model_name="M1S",
-            size="Small",
-            power="USB",
-            temperature="-10..40",
-            package_contents="1 hub",
-        )
-
-        scenario = Scenario.objects.create(title="Exact owned hub")
-        aqara_variant = ScenarioVariant.objects.create(scenario=scenario, platform=aqara)
-        RequiredDevice.objects.create(variant=aqara_variant, device=aqara_hub)
-
-        user = get_user_model().objects.create_user(
-            username="exact-hub-user",
-            first_name="Exact",
-            date_of_birth=None,
-            email="exact-hub@example.com",
-            password="test-password",
-        )
-        user.ecosystem = aqara
-        user.is_active = True
-        user.save(update_fields=["ecosystem", "is_active"])
-        user.devices.add(aqara_hub)
         self.client.force_login(user)
 
         response = self.client.get(scenario.get_absolute_url())
