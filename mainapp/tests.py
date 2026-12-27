@@ -230,6 +230,52 @@ class ScenarioDetailContentTests(TestCase):
         self.assertContains(response, "Купить")
         self.assertEqual(response.context["personalized_variant"].pk, variant.pk)
 
+    def test_personalized_section_appears_without_exact_scenario_variant(self):
+        selected_ecosystem = Platform.objects.create(title="Yandex Alice")
+        unavailable_ecosystem = Platform.objects.create(title="Aqara Home")
+        category = DeviceCategory.objects.create(title="Smart devices")
+        lamp_type = DeviceType.objects.create(category=category, title="Lamp")
+
+        ecosystem_device = Device.objects.create(
+            category=category,
+            device_type=lamp_type,
+            title="Yandex lamp",
+            model_name="Lamp Y1",
+            size="Small",
+            power="USB",
+            temperature="-10..40",
+            package_contents="1 lamp",
+        )
+        ecosystem_device.ecosystem.add(selected_ecosystem)
+
+        scenario = Scenario.objects.create(title="Turn on the lights")
+        scenario.device_types.add(lamp_type)
+        unavailable_variant = ScenarioVariant.objects.create(
+            scenario=scenario,
+            platform=unavailable_ecosystem,
+        )
+        RequiredDevice.objects.create(variant=unavailable_variant, device=ecosystem_device)
+
+        user = get_user_model().objects.create_user(
+            username="yandex-user",
+            first_name="Yandex",
+            date_of_birth=None,
+            email="yandex@example.com",
+            password="test-password",
+        )
+        user.ecosystem = selected_ecosystem
+        user.is_active = True
+        user.save(update_fields=["ecosystem", "is_active"])
+        self.client.force_login(user)
+
+        response = self.client.get(scenario.get_absolute_url())
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Вариант для вашей экосистемы")
+        self.assertContains(response, "Yandex lamp")
+        self.assertContains(response, "Yandex Alice")
+        self.assertIsNone(response.context["personalized_variant"])
+
 
 class ScenarioIdeaMigrationTests(TransactionTestCase):
     migrate_from = [("mainapp", "0038_update_platform_descriptions")]
