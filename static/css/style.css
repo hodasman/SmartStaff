@@ -10494,12 +10494,23 @@ h6 {
   color: #5eaa8a;
 }
 
+.scenario-detail-personalized {
+  margin: 18px 0;
+  padding: 20px 22px;
+  border: 1px solid rgba(94, 170, 138, 0.62);
+  border-radius: 14px;
+}
+
+.scenario-detail-personalized > h2 {
+  color: #3f8065;
+}
+
 .scenario-detail-personalized-platform {
   display: flex;
   align-items: center;
   gap: 9px;
   margin-bottom: 8px;
-  color: #315f98;
+  color: #3f8065;
   font-weight: 700;
 }
 
