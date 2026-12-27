@@ -502,9 +502,13 @@ class ScenariosDetailView(DetailView):
                     required_devices = personalized_variant.required_devices.select_related("device__device_type").all()
                     for required in required_devices:
                         owned_device = user_devices.filter(
-                            device_type_id=required.device.device_type_id,
-                            ecosystem=user.ecosystem,
-                        ).distinct().first()
+                            pk=required.device_id,
+                        ).first()
+                        if owned_device is None:
+                            owned_device = user_devices.filter(
+                                device_type_id=required.device.device_type_id,
+                                ecosystem=user.ecosystem,
+                            ).distinct().first()
                         fallback_device = None
                         if owned_device is None:
                             fallback_device = mainapp_models.Device.objects.filter(
