@@ -100,12 +100,12 @@
                 </section>
                 {% endif %}
 
-                {% if personalized_variant %}
+                {% if personalized_ecosystem %}
                 <section class="scenario-detail-section scenario-detail-personalized">
                     <h2>{% trans "Вариант для вашей экосистемы" %}</h2>
                     <div class="scenario-detail-personalized-platform">
-                        <i class="fa {{ personalized_variant.platform|get_icon }}" aria-hidden="true"></i>
-                        {{ personalized_variant.platform.title }}
+                        <i class="fa {{ personalized_ecosystem|get_icon }}" aria-hidden="true"></i>
+                        {{ personalized_ecosystem.title }}
                     </div>
                     {% if personalized_items %}
                     <ul class="scenario-detail-required-devices">

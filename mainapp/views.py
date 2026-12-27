@@ -490,32 +490,52 @@ class ScenariosDetailView(DetailView):
         if user.is_authenticated:
             context['form'] = self.comment_form # передаем форму комментария
             personalized_variant = None
+            personalized_items = []
+            user_devices = user.devices.select_related("device_type").filter(deleted=False)
+
             if user.ecosystem:
                 personalized_variant = context["object"].variants.filter(
                     platform=user.ecosystem
                 ).select_related("platform").prefetch_related("required_devices__device").first()
 
-            if personalized_variant:
-                personalized_items = []
-                user_devices = user.devices.select_related("device_type").filter(deleted=False)
-                for required in personalized_variant.required_devices.select_related("device__device_type").all():
-                    owned_device = user_devices.filter(
-                        device_type_id=required.device.device_type_id
-                    ).first()
-                    fallback_device = None
-                    if owned_device is None and user.ecosystem:
-                        fallback_device = mainapp_models.Device.objects.filter(
-                            deleted=False,
-                            device_type_id=required.device.device_type_id,
-                            ecosystem=user.ecosystem,
-                        ).select_related("device_type").first()
-                    personalized_items.append({
-                        "required": required,
-                        "owned_device": owned_device,
-                        "fallback_device": fallback_device,
-                    })
-                context["personalized_variant"] = personalized_variant
-                context["personalized_items"] = personalized_items
+                if personalized_variant:
+                    required_devices = personalized_variant.required_devices.select_related("device__device_type").all()
+                    for required in required_devices:
+                        owned_device = user_devices.filter(
+                            device_type_id=required.device.device_type_id
+                        ).first()
+                        fallback_device = None
+                        if owned_device is None:
+                            fallback_device = mainapp_models.Device.objects.filter(
+                                deleted=False,
+                                device_type_id=required.device.device_type_id,
+                                ecosystem=user.ecosystem,
+                            ).select_related("device_type").first()
+                        personalized_items.append({
+                            "required": required,
+                            "owned_device": owned_device,
+                            "fallback_device": fallback_device,
+                        })
+                else:
+                    for device_type in context["object"].device_types.select_related("category").all():
+                        owned_device = user_devices.filter(device_type=device_type).first()
+                        fallback_device = None
+                        if owned_device is None:
+                            fallback_device = mainapp_models.Device.objects.filter(
+                                deleted=False,
+                                device_type=device_type,
+                                ecosystem=user.ecosystem,
+                            ).select_related("device_type").first()
+                        personalized_items.append({
+                            "required": None,
+                            "owned_device": owned_device,
+                            "fallback_device": fallback_device,
+                        })
+
+                if personalized_variant or personalized_items:
+                    context["personalized_variant"] = personalized_variant
+                    context["personalized_ecosystem"] = user.ecosystem
+                    context["personalized_items"] = personalized_items
         context["all_categories"] = mainapp_models.Platform.objects.all()
         context['similar_scenarios'] = context["object"].get_similar_scenarios() # сценарии с этими же типами устройств
         return context
