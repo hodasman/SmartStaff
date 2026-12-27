@@ -25,6 +25,15 @@ from mainapp.services.email import send_contact_email_message
 from mainapp.services.utils import get_client_ip
 
 
+def _find_ecosystem_owned_device(user_devices, device_type, ecosystem):
+    """Return an owned device of the required type that supports the ecosystem."""
+    return (
+        user_devices.filter(device_type=device_type, ecosystem=ecosystem)
+        .distinct()
+        .first()
+    )
+
+
 class MainPageView(TemplateView):
     template_name = "mainapp/index.html"
 
@@ -491,7 +500,7 @@ class ScenariosDetailView(DetailView):
             context['form'] = self.comment_form # передаем форму комментария
             personalized_variant = None
             personalized_items = []
-            user_devices = user.devices.select_related("device_type").filter(deleted=False)
+            user_devices = user.devices.select_related("device_type").prefetch_related("ecosystem").filter(deleted=False)
 
             if user.ecosystem:
                 personalized_variant = context["object"].variants.filter(
@@ -501,10 +510,11 @@ class ScenariosDetailView(DetailView):
                 if personalized_variant:
                     required_devices = personalized_variant.required_devices.select_related("device__device_type").all()
                     for required in required_devices:
-                        owned_device = user_devices.filter(
-                            device_type_id=required.device.device_type_id,
-                            ecosystem=user.ecosystem,
-                        ).distinct().first()
+                        owned_device = _find_ecosystem_owned_device(
+                            user_devices,
+                            required.device.device_type,
+                            user.ecosystem,
+                        )
                         fallback_device = None
                         if owned_device is None:
                             fallback_device = mainapp_models.Device.objects.filter(
@@ -520,10 +530,11 @@ class ScenariosDetailView(DetailView):
                         })
                 else:
                     for device_type in context["object"].device_types.select_related("category").all():
-                        owned_device = user_devices.filter(
-                            device_type=device_type,
-                            ecosystem=user.ecosystem,
-                        ).distinct().first()
+                        owned_device = _find_ecosystem_owned_device(
+                            user_devices,
+                            device_type,
+                            user.ecosystem,
+                        )
                         fallback_device = None
                         if owned_device is None:
                             fallback_device = mainapp_models.Device.objects.filter(
