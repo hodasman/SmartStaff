@@ -10494,6 +10494,21 @@ h6 {
   color: #5eaa8a;
 }
 
+.scenario-detail-personalized-platform {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 8px;
+  color: #315f98;
+  font-weight: 700;
+}
+
+.scenario-detail-personalized .scenario-detail-required-devices {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .scenario-detail-variants {
   display: grid;
   gap: 14px;

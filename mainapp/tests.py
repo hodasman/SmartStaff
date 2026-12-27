@@ -1,6 +1,7 @@
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
@@ -9,9 +10,9 @@ from django.urls import reverse
 from django.utils.translation import override
 
 from mainapp.admin import MAX_ARTICLE_IMAGE_SIZE, validate_article_image_size
-from mainapp.models import (Article, ArticleCategory, DeviceCategory,
-                            DeviceType, Platform, RatingStar, Scenario,
-                            ScenarioVariant, article_img_path)
+from mainapp.models import (Article, ArticleCategory, Device, DeviceCategory,
+                            DeviceType, Platform, RatingStar, RequiredDevice,
+                            Scenario, ScenarioVariant, article_img_path)
 from mainapp.templatetags.my_tags import render_article_text
 
 
@@ -170,6 +171,64 @@ class ScenarioDetailContentTests(TestCase):
         self.assertNotContains(response, "Attention! Depending on the version")
         self.assertNotContains(response, "blog_right_sidebar")
         self.assertNotContains(response, "facebook-f")
+
+    def test_authenticated_user_sees_personalized_ecosystem_devices(self):
+        ecosystem = Platform.objects.create(title="Aqara Home")
+        category = DeviceCategory.objects.create(title="Smart devices")
+        lamp_type = DeviceType.objects.create(category=category, title="Lamp")
+        sensor_type = DeviceType.objects.create(category=category, title="Leak sensor")
+
+        owned_lamp = Device.objects.create(
+            category=category,
+            device_type=lamp_type,
+            title="My Aqara lamp",
+            model_name="Lamp 1",
+            size="Small",
+            power="USB",
+            temperature="-10..40",
+            package_contents="1 lamp",
+        )
+        fallback_sensor = Device.objects.create(
+            category=category,
+            device_type=sensor_type,
+            title="Aqara leak sensor",
+            model_name="Sensor 1",
+            size="Small",
+            power="Battery",
+            temperature="-10..40",
+            package_contents="1 sensor",
+        )
+        owned_lamp.ecosystem.add(ecosystem)
+        fallback_sensor.ecosystem.add(ecosystem)
+
+        scenario = Scenario.objects.create(title="Protect the kitchen")
+        variant = ScenarioVariant.objects.create(scenario=scenario, platform=ecosystem)
+        RequiredDevice.objects.create(variant=variant, device=owned_lamp, quantity=1)
+        RequiredDevice.objects.create(variant=variant, device=fallback_sensor, quantity=2)
+
+        user = get_user_model().objects.create_user(
+            username="scenario-user",
+            first_name="Test",
+            date_of_birth=None,
+            email="scenario@example.com",
+            password="test-password",
+        )
+        user.ecosystem = ecosystem
+        user.is_active = True
+        user.save(update_fields=["ecosystem", "is_active"])
+        user.devices.add(owned_lamp)
+        self.client.force_login(user)
+
+        response = self.client.get(scenario.get_absolute_url())
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["personalized_variant"].pk, variant.pk)
+        self.assertContains(response, "Вариант для вашей экосистемы")
+        self.assertContains(response, "My Aqara lamp")
+        self.assertContains(response, "Aqara leak sensor")
+        self.assertContains(response, "У вас есть")
+        self.assertContains(response, "Купить")
+        self.assertEqual(response.context["personalized_variant"].pk, variant.pk)
 
 
 class ScenarioIdeaMigrationTests(TransactionTestCase):
