@@ -1662,6 +1662,13 @@ h3 {
   line-height: 42px;
 }
 
+.device-filter-form .nice-select .list {
+  max-height: min(320px, 45vh);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
 .device-filter-submit {
   display: flex;
   width: 100%;
@@ -10485,6 +10492,21 @@ h6 {
 
 .scenario-detail-device-types i {
   color: #5eaa8a;
+}
+
+.scenario-detail-personalized-platform {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 8px;
+  color: #315f98;
+  font-weight: 700;
+}
+
+.scenario-detail-personalized .scenario-detail-required-devices {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .scenario-detail-variants {

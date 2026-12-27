@@ -100,6 +100,42 @@
                 </section>
                 {% endif %}
 
+                {% if personalized_variant %}
+                <section class="scenario-detail-section scenario-detail-personalized">
+                    <h2>{% trans "Вариант для вашей экосистемы" %}</h2>
+                    <div class="scenario-detail-personalized-platform">
+                        <i class="fa {{ personalized_variant.platform|get_icon }}" aria-hidden="true"></i>
+                        {{ personalized_variant.platform.title }}
+                    </div>
+                    {% if personalized_items %}
+                    <ul class="scenario-detail-required-devices">
+                        {% for item in personalized_items %}
+                        <li>
+                            {% if item.owned_device %}
+                                {% include 'includes/legacy_badge.html' with device=item.owned_device %}
+                                <a href="{% url 'mainapp:devices_detail' slug=item.owned_device.slug %}">
+                                    {{ item.owned_device.title }}
+                                </a>
+                                <small>{% trans "У вас есть" %}</small>
+                            {% elif item.fallback_device %}
+                                {% include 'includes/legacy_badge.html' with device=item.fallback_device %}
+                                <a href="{% url 'mainapp:devices_detail' slug=item.fallback_device.slug %}">
+                                    {{ item.fallback_device.title }}
+                                </a>
+                                <small>{% trans "Купить" %}</small>
+                            {% else %}
+                                {{ item.required.device.title }}
+                                <small>{% trans "Нет в вашей экосистеме" %}</small>
+                            {% endif %}
+                            {% if item.required.quantity > 1 %}<span>×{{ item.required.quantity }}</span>{% endif %}
+                            {% if item.required.note %}<small>{{ item.required.note }}</small>{% endif %}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                </section>
+                {% endif %}
+
                 {% if object.variants.all %}
                 <section class="scenario-detail-section">
                     <h2>{% trans "Variants by ecosystem" %}</h2>
