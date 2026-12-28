@@ -313,12 +313,16 @@ class PurchaseLink(models.Model):
     MARKETPLACE_ONLINER = 'onliner'
     MARKETPLACE_AMD = 'amd'
     MARKETPLACE_XI = 'xistore'
+    MARKETPLACE_RULEZ = 'rulez'
+    MARKETPLACE_SILA = 'sila'
 
     MARKETPLACE_CHOICES = [
         (MARKETPLACE_21VEK, '21vek'),
         (MARKETPLACE_ONLINER, 'Onliner'),
         (MARKETPLACE_AMD, 'AMDBY'),
         (MARKETPLACE_XI, 'Xistore'),
+        (MARKETPLACE_RULEZ, 'Rulez'),
+        (MARKETPLACE_SILA, 'SilaBY'),
     ]
 
     device = models.ForeignKey(
